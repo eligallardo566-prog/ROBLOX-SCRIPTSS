@@ -1,48 +1,49 @@
+
 name: Roblox Scripts Automatic Versioning
 
 on:
-push:
-branches:
-- main
-paths:
-- 'Scripts/**'
-- '.github/workflows/versioning.yml'
-workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Scripts/**'
+  workflow_dispatch:
 
 permissions:
-contents: read
+  contents: read
 
 jobs:
-generate-version:
-runs-on: ubuntu-latest
+  generate-version:
+    runs-on: ubuntu-latest
 
-steps:
-  - name: Download repository
-    uses: actions/checkout@v4
-    with:
-      fetch-depth: 0
+    steps:
+      - name: Download repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-  - name: Generate version information
-    run: |
-      mkdir -p dist
+      - name: Generate version information
+        shell: bash
+        run: |
+          mkdir -p dist
+          VERSION="1.0.${GITHUB_RUN_NUMBER}"
 
-      VERSION="1.0.${GITHUB_RUN_NUMBER}"
+          echo "Version: $VERSION" > dist/VERSION.txt
+          echo "Repository: $GITHUB_REPOSITORY" >> dist/VERSION.txt
+          echo "Commit: $GITHUB_SHA" >> dist/VERSION.txt
+          echo "Generated: $(date -u)" >> dist/VERSION.txt
 
-      echo "Version: $VERSION" > dist/VERSION.txt
-      echo "Repository: $GITHUB_REPOSITORY" >> dist/VERSION.txt
-      echo "Commit: $GITHUB_SHA" >> dist/VERSION.txt
-      echo "Generated: $(date -u)" >> dist/VERSION.txt
+          git log -1 --pretty=format:"%h - %s (%ci)" > dist/CHANGELOG.txt
 
-      git log -1 --pretty=format:"%h - %s (%ci)" > dist/CHANGELOG.txt
+      - name: Package Roblox scripts
+        shell: bash
+        run: |
+          zip -r "dist/ROBLOX-SCRIPTS-1.0.${GITHUB_RUN_NUMBER}.zip" Scripts
 
-  - name: Package Roblox scripts
-    run: |
-      zip -r "dist/ROBLOX-SCRIPTS-1.0.${GITHUB_RUN_NUMBER}.zip" Scripts
-
-  - name: Upload version package
-    uses: actions/upload-artifact@v4
-    with:
-      name: ROBLOX-SCRIPTS-1.0.${{ github.run_number }}
-      path: dist/
-      if-no-files-found: error
-      retention-days: 90
+      - name: Upload version package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROBLOX-SCRIPTS-1.0-${{ github.run_number }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 90
